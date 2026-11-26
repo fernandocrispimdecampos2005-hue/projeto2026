@@ -1,0 +1,431 @@
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAX_PRODUTOS 100
+#define ARQUIVO "estoque.txt"
+
+typedef struct {
+    int codigo;
+    char nome[50];
+    float preco;
+    int quantidade;
+} Produto;
+
+Produto estoque[MAX_PRODUTOS];
+int totalProdutos = 0;
+
+// Prototipos
+void carregarEstoque();
+void salvarEstoque();
+void cadastrarProduto();
+void listarProdutos();
+void buscarProduto();
+void atualizarProduto();
+void excluirProduto();
+void registrarEntrada();
+void registrarSaida();
+void relatorioEstoque();
+int encontrarProduto(int codigo);
+void limparBuffer();
+
+// Funcao principal
+int main() {
+    int opcao;
+
+    carregarEstoque();
+
+    do {
+        printf("\n====================================\n");
+        printf("       TECHSTORE - ESTOQUE\n");
+        printf("====================================\n");
+        printf("[1] Cadastrar produto\n");
+        printf("[2] Listar produtos\n");
+        printf("[3] Buscar produto\n");
+        printf("[4] Atualizar produto\n");
+        printf("[5] Excluir produto\n");
+        printf("[6] Registrar entrada\n");
+        printf("[7] Registrar saida\n");
+        printf("[8] Relatorio de estoque\n");
+        printf("[0] Sair\n");
+        printf("====================================\n");
+        printf("Escolha uma opcao: ");
+
+        if (scanf("%d", &opcao) != 1) {
+            printf("Entrada invalida!\n");
+            limparBuffer();
+            continue;
+        }
+
+        limparBuffer();
+
+        switch (opcao) {
+            case 1:
+                cadastrarProduto();
+                break;
+            case 2:
+                listarProdutos();
+                break;
+            case 3:
+                buscarProduto();
+                break;
+            case 4:
+                atualizarProduto();
+                break;
+            case 5:
+                excluirProduto();
+                break;
+            case 6:
+                registrarEntrada();
+                break;
+            case 7:
+                registrarSaida();
+                break;
+            case 8:
+                relatorioEstoque();
+                break;
+            case 0:
+                salvarEstoque();
+                printf("Sistema encerrado. Ate mais!\n");
+                break;
+            default:
+                printf("Opcao invalida!\n");
+        }
+
+    } while (opcao != 0);
+
+    return 0;
+}
+
+// Limpa o buffer de entrada
+void limparBuffer() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+// Localiza produto pelo codigo
+int encontrarProduto(int codigo) {
+    for (int i = 0; i < totalProdutos; i++) {
+        if (estoque[i].codigo == codigo) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+// Cadastra um novo produto
+void cadastrarProduto() {
+    if (totalProdutos >= MAX_PRODUTOS) {
+        printf("Limite de produtos atingido!\n");
+        return;
+    }
+
+    Produto novo;
+
+    printf("\n--- CADASTRO DE PRODUTO ---\n");
+
+    printf("Codigo: ");
+    if (scanf("%d", &novo.codigo) != 1 || novo.codigo <= 0) {
+        printf("Codigo invalido!\n");
+        limparBuffer();
+        return;
+    }
+    limparBuffer();
+
+    if (encontrarProduto(novo.codigo) != -1) {
+        printf("Ja existe um produto com esse codigo!\n");
+        return;
+    }
+
+    printf("Nome: ");
+    if (scanf(" %49[^\n]", novo.nome) != 1) {
+        printf("Nome invalido!\n");
+        limparBuffer();
+        return;
+    }
+    limparBuffer();
+
+    printf("Preco: ");
+    if (scanf("%f", &novo.preco) != 1 || novo.preco < 0) {
+        printf("Preco invalido!\n");
+        limparBuffer();
+        return;
+    }
+
+    printf("Quantidade: ");
+    if (scanf("%d", &novo.quantidade) != 1 || novo.quantidade < 0) {
+        printf("Quantidade invalida!\n");
+        limparBuffer();
+        return;
+    }
+    limparBuffer();
+
+    estoque[totalProdutos] = novo;
+    totalProdutos++;
+
+    salvarEstoque();
+
+    printf("\nProduto cadastrado com sucesso!\n");
+}
+
+// Lista todos os produtos
+void listarProdutos() {
+    printf("\n--- LISTA DE PRODUTOS ---\n");
+
+    if (totalProdutos == 0) {
+        printf("Nenhum produto cadastrado.\n");
+        return;
+    }
+
+    for (int i = 0; i < totalProdutos; i++) {
+        printf("\nCodigo: %d\n", estoque[i].codigo);
+        printf("Nome: %s\n", estoque[i].nome);
+        printf("Preco: R$ %.2f\n", estoque[i].preco);
+        printf("Quantidade: %d\n", estoque[i].quantidade);
+        printf("--------------------------\n");
+    }
+}
+
+// Busca um produto
+void buscarProduto() {
+    int codigo;
+
+    printf("\nDigite o codigo do produto: ");
+    if (scanf("%d", &codigo) != 1) {
+        printf("Codigo invalido!\n");
+        limparBuffer();
+        return;
+    }
+    limparBuffer();
+
+    int posicao = encontrarProduto(codigo);
+
+    if (posicao == -1) {
+        printf("Produto nao encontrado!\n");
+        return;
+    }
+
+    printf("\nProduto encontrado:\n");
+    printf("Nome: %s\n", estoque[posicao].nome);
+    printf("Preco: R$ %.2f\n", estoque[posicao].preco);
+    printf("Quantidade: %d\n", estoque[posicao].quantidade);
+}
+
+// Atualiza um produto
+void atualizarProduto() {
+    int codigo;
+
+    printf("\nCodigo do produto que deseja atualizar: ");
+    if (scanf("%d", &codigo) != 1) {
+        printf("Codigo invalido!\n");
+        limparBuffer();
+        return;
+    }
+    limparBuffer();
+
+    int posicao = encontrarProduto(codigo);
+
+    if (posicao == -1) {
+        printf("Produto nao encontrado!\n");
+        return;
+    }
+
+    printf("Novo nome: ");
+    if (scanf(" %49[^\n]", estoque[posicao].nome) != 1) {
+        printf("Nome invalido!\n");
+        limparBuffer();
+        return;
+    }
+    limparBuffer();
+
+    printf("Novo preco: ");
+    if (scanf("%f", &estoque[posicao].preco) != 1 ||
+        estoque[posicao].preco < 0) {
+        printf("Preco invalido!\n");
+        limparBuffer();
+        return;
+    }
+
+    printf("Nova quantidade: ");
+    if (scanf("%d", &estoque[posicao].quantidade) != 1 ||
+        estoque[posicao].quantidade < 0) {
+        printf("Quantidade invalida!\n");
+        limparBuffer();
+        return;
+    }
+    limparBuffer();
+
+    salvarEstoque();
+
+    printf("Produto atualizado com sucesso!\n");
+}
+
+// Exclui um produto
+void excluirProduto() {
+    int codigo;
+
+    printf("\nCodigo do produto que deseja excluir: ");
+    if (scanf("%d", &codigo) != 1) {
+        printf("Codigo invalido!\n");
+        limparBuffer();
+        return;
+    }
+    limparBuffer();
+
+    int posicao = encontrarProduto(codigo);
+
+    if (posicao == -1) {
+        printf("Produto nao encontrado!\n");
+        return;
+    }
+
+    for (int i = posicao; i < totalProdutos - 1; i++) {
+        estoque[i] = estoque[i + 1];
+    }
+
+    totalProdutos--;
+
+    salvarEstoque();
+
+    printf("Produto excluido com sucesso!\n");
+}
+
+// Registra entrada de mercadoria
+void registrarEntrada() {
+    int codigo, quantidade;
+
+    printf("\nCodigo do produto: ");
+    if (scanf("%d", &codigo) != 1) {
+        printf("Codigo invalido!\n");
+        limparBuffer();
+        return;
+    }
+
+    int posicao = encontrarProduto(codigo);
+
+    if (posicao == -1) {
+        printf("Produto nao encontrado!\n");
+        limparBuffer();
+        return;
+    }
+
+    printf("Quantidade de entrada: ");
+    if (scanf("%d", &quantidade) != 1 || quantidade <= 0 ||
+        quantidade > 2147483647 - estoque[posicao].quantidade) {
+        printf("Quantidade invalida!\n");
+        limparBuffer();
+        return;
+    }
+    limparBuffer();
+
+    estoque[posicao].quantidade += quantidade;
+
+    salvarEstoque();
+
+    printf("Entrada registrada com sucesso!\n");
+}
+
+// Registra saida de mercadoria
+void registrarSaida() {
+    int codigo, quantidade;
+
+    printf("\nCodigo do produto: ");
+    if (scanf("%d", &codigo) != 1) {
+        printf("Codigo invalido!\n");
+        limparBuffer();
+        return;
+    }
+
+    int posicao = encontrarProduto(codigo);
+
+    if (posicao == -1) {
+        printf("Produto nao encontrado!\n");
+        limparBuffer();
+        return;
+    }
+
+    printf("Quantidade de saida: ");
+    if (scanf("%d", &quantidade) != 1 || quantidade <= 0) {
+        printf("Quantidade invalida!\n");
+        limparBuffer();
+        return;
+    }
+    limparBuffer();
+
+    if (quantidade > estoque[posicao].quantidade) {
+        printf("Estoque insuficiente!\n");
+        return;
+    }
+
+    estoque[posicao].quantidade -= quantidade;
+
+    salvarEstoque();
+
+    printf("Saida registrada com sucesso!\n");
+}
+
+// Relatorio de estoque
+void relatorioEstoque() {
+    float valorTotal = 0;
+    int produtosBaixos = 0;
+
+    printf("\n--- RELATORIO DE ESTOQUE ---\n");
+
+    for (int i = 0; i < totalProdutos; i++) {
+        valorTotal += estoque[i].preco * estoque[i].quantidade;
+
+        if (estoque[i].quantidade <= 5) {
+            printf("Estoque baixo: %s (%d unidades)\n",
+                   estoque[i].nome, estoque[i].quantidade);
+            produtosBaixos++;
+        }
+    }
+
+    printf("\nTotal de produtos cadastrados: %d\n", totalProdutos);
+    printf("Produtos com estoque baixo: %d\n", produtosBaixos);
+    printf("Valor total do inventario: R$ %.2f\n", valorTotal);
+}
+
+// Salva os dados no arquivo
+void salvarEstoque() {
+    FILE *arquivo = fopen(ARQUIVO, "w");
+
+    if (arquivo == NULL) {
+        printf("Erro ao salvar os dados!\n");
+        return;
+    }
+
+    for (int i = 0; i < totalProdutos; i++) {
+        fprintf(arquivo, "%d;%s;%.2f;%d\n",
+                estoque[i].codigo,
+                estoque[i].nome,
+                estoque[i].preco,
+                estoque[i].quantidade);
+    }
+
+    fclose(arquivo);
+}
+
+// Carrega os dados salvos
+void carregarEstoque() {
+    FILE *arquivo = fopen(ARQUIVO, "r");
+
+    if (arquivo == NULL) {
+        return;
+    }
+
+    Produto p;
+
+    while (totalProdutos < MAX_PRODUTOS &&
+           fscanf(arquivo, "%d;%49[^;];%f;%d",
+                  &p.codigo, p.nome, &p.preco, &p.quantidade) == 4) {
+
+        if (p.codigo > 0 && p.preco >= 0 && p.quantidade >= 0 &&
+            encontrarProduto(p.codigo) == -1) {
+            estoque[totalProdutos++] = p;
+        }
+    }
+
+    fclose(arquivo);
+}
